@@ -30,7 +30,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans:** 2 plans
 
 Plans:
-- [ ] 01-01-PLAN.md — Bundle font asset, add MESLO_LGS_NF enum entry, integrate asset loading into TerminalFontProvider and TerminalFontCompose
+- [x] 01-01-PLAN.md — Bundle font asset, add MESLO_LGS_NF enum entry, integrate asset loading into TerminalFontProvider and TerminalFontCompose
 - [ ] 01-02-PLAN.md — Set MesloLGS NF as default for new profiles, update font picker ordering for all flavors
 **UI hint**: yes
 
