@@ -127,6 +127,31 @@ class TerminalFontProvider(
     }
 
     /**
+     * Load a bundled font from the APK assets directory.
+     * Returns the loaded typeface or Typeface.MONOSPACE on failure.
+     *
+     * @param assetPath Path within the assets directory (e.g., "fonts/MesloLGS-NF-Regular.ttf")
+     * @return The loaded Typeface, or Typeface.MONOSPACE on failure
+     */
+    suspend fun loadBundledFontSuspend(assetPath: String): Typeface = withContext(ioDispatcher) {
+        val cacheKey = "bundled:${assetPath.lowercase()}"
+
+        fontCache[cacheKey]?.let {
+            return@withContext it
+        }
+
+        try {
+            val typeface = Typeface.createFromAsset(context.assets, assetPath)
+            fontCache[cacheKey] = typeface
+            Timber.d("Bundled font loaded: $assetPath")
+            typeface
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to load bundled font: $assetPath")
+            Typeface.MONOSPACE
+        }
+    }
+
+    /**
      * Load a font asynchronously by its Google Fonts name and invoke the callback when ready.
      * If the font is already cached, the callback is invoked immediately.
      *
@@ -165,6 +190,9 @@ class TerminalFontProvider(
         if (font == TerminalFont.SYSTEM_DEFAULT) {
             return Typeface.MONOSPACE
         }
+        if (font.assetPath != null) {
+            return loadBundledFontSuspend(font.assetPath)
+        }
         return loadFontByNameSuspend(font.googleFontName)
     }
 
@@ -179,6 +207,16 @@ class TerminalFontProvider(
             return
         }
 
+        if (font.assetPath != null) {
+            scope.launch {
+                val typeface = loadBundledFontSuspend(font.assetPath)
+                withContext(Dispatchers.Main) {
+                    callback(typeface)
+                }
+            }
+            return
+        }
+
         loadFontByName(font.googleFontName, callback)
     }
 
@@ -186,6 +224,11 @@ class TerminalFontProvider(
      * Load a font from a stored value using coroutines.
      */
     suspend fun loadFontFromStoredValueSuspend(storedValue: String?): Typeface {
+        // Check for bundled asset font first
+        val bundledPath = TerminalFont.getBundledAssetPath(storedValue)
+        if (bundledPath != null) {
+            return loadBundledFontSuspend(bundledPath)
+        }
         val googleFontName = TerminalFont.getGoogleFontName(storedValue)
         if (googleFontName.isBlank()) {
             return Typeface.MONOSPACE
@@ -197,6 +240,17 @@ class TerminalFontProvider(
      * Load a font from a stored value (either preset enum name or custom:FontName).
      */
     fun loadFontFromStoredValue(storedValue: String?, callback: (Typeface) -> Unit) {
+        // Check for bundled asset font first
+        val bundledPath = TerminalFont.getBundledAssetPath(storedValue)
+        if (bundledPath != null) {
+            scope.launch {
+                val typeface = loadBundledFontSuspend(bundledPath)
+                withContext(Dispatchers.Main) {
+                    callback(typeface)
+                }
+            }
+            return
+        }
         val googleFontName = TerminalFont.getGoogleFontName(storedValue)
         if (googleFontName.isBlank()) {
             callback(Typeface.MONOSPACE)

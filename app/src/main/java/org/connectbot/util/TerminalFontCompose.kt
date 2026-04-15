@@ -157,6 +157,27 @@ fun rememberTerminalTypefaceResultFromStoredValue(
             return@LaunchedEffect
         }
 
+        // Check if it's a bundled asset font
+        if (TerminalFont.isBundledFont(storedValue)) {
+            val assetPath = TerminalFont.getBundledAssetPath(storedValue)
+            Timber.d("Bundled font detected, assetPath: $assetPath")
+            if (assetPath != null) {
+                val loadedTypeface = try {
+                    Typeface.createFromAsset(context.assets, assetPath)
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to load bundled font: $assetPath")
+                    fallback
+                }
+                typeface = loadedTypeface
+                loadFailed = loadedTypeface == fallback
+            } else {
+                typeface = fallback
+                loadFailed = true
+            }
+            isLoading = false
+            return@LaunchedEffect
+        }
+
         // Handle Google Fonts (preset or custom)
         val googleFontName = TerminalFont.getGoogleFontName(storedValue)
         Timber.d("Google font name resolved: '$googleFontName'")
