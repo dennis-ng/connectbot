@@ -18,13 +18,15 @@
 package org.connectbot.util
 
 /**
- * Available terminal fonts that can be downloaded via Google Fonts.
+ * Available terminal fonts that can be downloaded via Google Fonts or loaded from bundled assets.
  * All fonts are monospace fonts suitable for terminal display.
  */
 enum class TerminalFont(
     val displayName: String,
-    val googleFontName: String
+    val googleFontName: String,
+    val assetPath: String? = null
 ) {
+    MESLO_LGS_NF("MesloLGS Nerd Font", "", "fonts/MesloLGS-NF-Regular.ttf"),
     SYSTEM_DEFAULT("Default (Monospace)", ""),
     JETBRAINS_MONO("JetBrains Mono", "JetBrains Mono"),
     FIRA_CODE("Fira Code", "Fira Code"),
@@ -123,5 +125,21 @@ enum class TerminalFont(
          * Check if a stored value is a local font.
          */
         fun isLocalFont(storedValue: String?): Boolean = LocalFontProvider.isLocalFont(storedValue)
+
+        /**
+         * Check if a stored value represents a bundled asset font.
+         */
+        fun isBundledFont(storedValue: String?): Boolean {
+            if (storedValue.isNullOrBlank()) return false
+            return fromName(storedValue)?.assetPath != null
+        }
+
+        /**
+         * Get the asset path for a bundled font, or null if not bundled.
+         */
+        fun getBundledAssetPath(storedValue: String?): String? {
+            if (storedValue.isNullOrBlank()) return null
+            return fromName(storedValue)?.assetPath
+        }
     }
 }
