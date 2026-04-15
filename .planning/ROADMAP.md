@@ -27,10 +27,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   1. A new host profile uses MesloLGS NF as its font without user intervention
   2. User can select MesloLGS NF from the font picker when editing any host profile
   3. Powerlevel10k prompt icons and glyphs display correctly at proper single-cell width in a terminal session
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 01-01: TBD
+- [ ] 01-01-PLAN.md — Bundle font asset, add MESLO_LGS_NF enum entry, integrate asset loading into TerminalFontProvider and TerminalFontCompose
+- [ ] 01-02-PLAN.md — Set MesloLGS NF as default for new profiles, update font picker ordering for all flavors
 **UI hint**: yes
 
 ### Phase 2: Mouse Protocol Foundation
@@ -81,7 +82,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Nerd Font Bundling | 0/0 | Not started | - |
+| 1. Nerd Font Bundling | 0/2 | Planning complete | - |
 | 2. Mouse Protocol Foundation | 0/0 | Not started | - |
 | 3. Touch Click Forwarding | 0/0 | Not started | - |
 | 4. Scroll Gesture Forwarding | 0/0 | Not started | - |
