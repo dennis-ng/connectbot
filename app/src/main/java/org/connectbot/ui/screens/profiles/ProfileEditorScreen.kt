@@ -293,15 +293,29 @@ private fun FontFamilySelector(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    // Build options: System Default + preset fonts (if available) + custom fonts + local fonts
-    val presetOptions = if (BuildConfig.HAS_DOWNLOADABLE_FONTS) {
-        TerminalFont.entries.map { font ->
+    // Bundled asset fonts always appear first regardless of HAS_DOWNLOADABLE_FONTS (per D-06)
+    val bundledOptions = TerminalFont.entries
+        .filter { it.assetPath != null }
+        .map { font ->
             val displayName = getLocalizedFontDisplayName(font.name)
             displayName to font.name
         }
+    // System default always appears after bundled fonts
+    val systemDefaultOption = listOf(
+        getLocalizedFontDisplayName(TerminalFont.SYSTEM_DEFAULT.name) to TerminalFont.SYSTEM_DEFAULT.name
+    )
+    // Downloadable Google Fonts only appear when the flavor supports them
+    val downloadableOptions = if (BuildConfig.HAS_DOWNLOADABLE_FONTS) {
+        TerminalFont.entries
+            .filter { it.assetPath == null && it != TerminalFont.SYSTEM_DEFAULT }
+            .map { font ->
+                val displayName = getLocalizedFontDisplayName(font.name)
+                displayName to font.name
+            }
     } else {
-        listOf(getLocalizedFontDisplayName(TerminalFont.SYSTEM_DEFAULT.name) to TerminalFont.SYSTEM_DEFAULT.name)
+        emptyList()
     }
+    val presetOptions = bundledOptions + systemDefaultOption + downloadableOptions
     val customOptions = if (BuildConfig.HAS_DOWNLOADABLE_FONTS) {
         customFonts.map { it to TerminalFont.createCustomFontValue(it) }
     } else {
