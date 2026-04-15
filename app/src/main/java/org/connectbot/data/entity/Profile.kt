@@ -87,7 +87,8 @@ data class Profile(
          */
         fun createDefault(): Profile = Profile(
             id = 0,
-            name = "Default"
+            name = "Default",
+            fontFamily = "MESLO_LGS_NF"
         )
     }
 }
