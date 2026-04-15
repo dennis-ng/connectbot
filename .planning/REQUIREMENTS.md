@@ -55,23 +55,23 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FONT-01 | Pending | Pending |
-| FONT-02 | Pending | Pending |
-| FONT-03 | Pending | Pending |
-| FONT-04 | Pending | Pending |
-| MOUSE-01 | Pending | Pending |
-| MOUSE-02 | Pending | Pending |
-| MOUSE-03 | Pending | Pending |
-| MOUSE-04 | Pending | Pending |
-| MOUSE-05 | Pending | Pending |
-| MOUSE-06 | Pending | Pending |
-| MOUSE-07 | Pending | Pending |
+| FONT-01 | Phase 1 | Pending |
+| FONT-02 | Phase 1 | Pending |
+| FONT-03 | Phase 1 | Pending |
+| FONT-04 | Phase 1 | Pending |
+| MOUSE-01 | Phase 3 | Pending |
+| MOUSE-02 | Phase 4 | Pending |
+| MOUSE-03 | Phase 2 | Pending |
+| MOUSE-04 | Phase 2 | Pending |
+| MOUSE-05 | Phase 4 | Pending |
+| MOUSE-06 | Phase 4 | Pending |
+| MOUSE-07 | Phase 3 | Pending |
 
 **Coverage:**
 - v1 requirements: 11 total
-- Mapped to phases: 0
-- Unmapped: 11 ⚠️
+- Mapped to phases: 11
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-04-15*
-*Last updated: 2026-04-15 after initial definition*
+*Last updated: 2026-04-15 after roadmap creation*
