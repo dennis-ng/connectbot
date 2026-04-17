@@ -287,7 +287,13 @@ class TerminalFontProvider(
         if (font == TerminalFont.SYSTEM_DEFAULT) {
             return fallback
         }
-
+        if (font.assetPath != null) {
+            val cacheKey = "bundled:${font.assetPath.lowercase()}"
+            fontCache[cacheKey]?.let { return it }
+            // Trigger background asset load
+            scope.launch { loadBundledFontSuspend(font.assetPath) }
+            return fallback
+        }
         return getTypefaceByName(font.googleFontName, fallback)
     }
 
@@ -307,6 +313,10 @@ class TerminalFontProvider(
     fun getCachedTypeface(font: TerminalFont): Typeface? {
         if (font == TerminalFont.SYSTEM_DEFAULT) {
             return Typeface.MONOSPACE
+        }
+        if (font.assetPath != null) {
+            val cacheKey = "bundled:${font.assetPath.lowercase()}"
+            return fontCache[cacheKey] // null if not yet loaded — correct sentinel
         }
         return getCachedTypefaceByName(font.googleFontName)
     }
