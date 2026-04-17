@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 2 Plan 1 complete — ready for Plan 02-02 (Relay DECSET parsing)
-last_updated: "2026-04-17T22:15:52Z"
+stopped_at: Phase 2 complete — Relay DECSET/DECRESET parsing live; ready for Phase 3 (touch click forwarding)
+last_updated: "2026-04-17T22:23:42Z"
 last_activity: 2026-04-17
 progress:
   total_phases: 4
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 4
-  completed_plans: 3
-  percent: 75
+  completed_plans: 4
+  percent: 100
 ---
 
 # Project State
@@ -25,32 +25,32 @@ See: .planning/PROJECT.md (updated 2026-04-15)
 
 ## Current Position
 
-Phase: 2
-Plan: 02-02 (Relay DECSET/DECRESET parsing) — ready to execute
-Status: Plan 02-01 complete (types scaffold + StateFlow), Plan 02-02 pending
+Phase: 2 (complete)
+Plan: 02-02 complete — next: Phase 3 planning (touch click forwarding)
+Status: Phase 2 end-to-end DECSET/DECRESET tracking live (types + parser + Relay integration)
 Last activity: 2026-04-17
 
-Progress: [███████░░░] 75%
+Progress: [██████████] 100% (4/4 planned plans complete; Phases 3 & 4 need plans)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 3
-- Average duration: -
-- Total execution time: ~67 min (Plan 02-01 only; earlier phases lack metrics)
+- Total plans completed: 4
+- Average duration: ~35 min (measured plans only)
+- Total execution time: ~71 min (Plans 02-01 + 02-02; earlier phases lack metrics)
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01 | 2 | - | - |
-| 02 | 1 | 67 min | 67 min |
+| 02 | 2 | 71 min | ~35 min |
 
 **Recent Trend:**
 
-- Last 5 plans: 02-01 (67 min, 2 Rule 3 toolchain auto-fixes)
-- Trend: N/A — first measured plan
+- Last 5 plans: 02-02 (~4 min, 0 deviations), 02-01 (67 min, 2 Rule 3 toolchain auto-fixes)
+- Trend: Sharp drop in duration after one-time JDK + Android SDK bootstrap amortised
 
 *Updated after each plan completion*
 
@@ -62,6 +62,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
 - Plan 02-01: Mouse state modelled as `sealed class MouseReportingState { Disabled; Enabled(encoding) }` + `enum MouseEncodingFormat { X11_NORMAL; SGR_EXTENDED }`; exposed via `TerminalBridge.mouseReportingState: StateFlow<MouseReportingState>` with `internal` setter for Relay.
+- Plan 02-02: DECSET/DECRESET parsing is a pure-JVM `MouseSequenceParser` class (no Android deps, Robolectric-free tests) driven by a `Phase` enum state machine with cross-call resumption; Relay wires it in additively — bytes to `terminalEmulator.writeInput` are byte-identical to pre-plan behaviour.
 
 ### Pending Todos
 
@@ -73,6 +74,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-17T22:15:52Z
-Stopped at: Plan 02-01 complete — next: execute 02-02 (Relay DECSET/DECRESET parsing)
-Resume file: .planning/phases/02-mouse-protocol-foundation/02-02-PLAN.md
+Last session: 2026-04-17T22:23:42Z
+Stopped at: Phase 2 complete — next: plan Phase 3 (touch click forwarding)
+Resume file: (plan next — Phase 3 has no plan files yet)

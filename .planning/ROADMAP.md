@@ -12,8 +12,8 @@ This milestone adds two capabilities to ConnectBot: bundled Nerd Font support fo
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Nerd Font Bundling** - Bundle MesloLGS NF as default font with correct glyph rendering
-- [ ] **Phase 2: Mouse Protocol Foundation** - Track DECSET mouse reporting state and support encoding formats
+- [x] **Phase 1: Nerd Font Bundling** - Bundle MesloLGS NF as default font with correct glyph rendering
+- [x] **Phase 2: Mouse Protocol Foundation** - Track DECSET mouse reporting state and support encoding formats
 - [ ] **Phase 3: Touch Click Forwarding** - Translate screen taps into mouse click events at correct terminal positions
 - [ ] **Phase 4: Scroll Gesture Forwarding** - Forward scroll gestures as mouse wheel events with context-aware behavior
 
@@ -46,7 +46,7 @@ Plans:
 
 Plans:
 - [x] 02-01-PLAN.md — MouseReportingState sealed class + MouseEncodingFormat enum + TerminalBridge StateFlow scaffold
-- [ ] 02-02-PLAN.md — Relay DECSET/DECRESET parsing to drive mouseReportingState
+- [x] 02-02-PLAN.md — Relay DECSET/DECRESET parsing to drive mouseReportingState
 
 ### Phase 3: Touch Click Forwarding
 **Goal**: Users can tap the terminal screen to send mouse clicks that remote applications respond to
@@ -84,6 +84,6 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Nerd Font Bundling | 2/2 | Complete | 2026-04-17 |
-| 2. Mouse Protocol Foundation | 1/2 | In progress | - |
+| 2. Mouse Protocol Foundation | 2/2 | Complete | 2026-04-17 |
 | 3. Touch Click Forwarding | 0/0 | Not started | - |
 | 4. Scroll Gesture Forwarding | 0/0 | Not started | - |
