@@ -18,8 +18,8 @@ Requirements for this milestone. Each maps to roadmap phases.
 
 - [ ] **MOUSE-01**: Tapping the terminal screen sends a mouse left-click event at the tapped terminal cell position to the remote host
 - [ ] **MOUSE-02**: Scroll gestures send mouse wheel up/down events to the remote host with natural scroll direction (swipe up = scroll down, content follows finger)
-- [ ] **MOUSE-03**: Mouse events are only sent when the remote application has enabled mouse reporting (DECSET 1000/1002/1003 state tracking)
-- [ ] **MOUSE-04**: Both SGR extended encoding (DECSET 1006) and legacy X11 normal encoding (DECSET 1000) are supported based on what the remote app requests
+- [x] **MOUSE-03**: Mouse events are only sent when the remote application has enabled mouse reporting (DECSET 1000/1002/1003 state tracking)
+- [x] **MOUSE-04**: Both SGR extended encoding (DECSET 1006) and legacy X11 normal encoding (DECSET 1000) are supported based on what the remote app requests
 - [ ] **MOUSE-05**: On the alternate screen (vim, tmux, nano), scroll gestures forward as mouse wheel events to the remote app
 - [ ] **MOUSE-06**: On the main screen (bash prompt), scroll gestures scroll the terminal scrollback buffer instead of forwarding mouse events
 - [ ] **MOUSE-07**: Mouse click events work correctly with tmux (pane/window switching), nano (cursor placement), vim (cursor movement), and mc (panel navigation)
@@ -61,8 +61,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FONT-04 | Phase 1 | Pending |
 | MOUSE-01 | Phase 3 | Pending |
 | MOUSE-02 | Phase 4 | Pending |
-| MOUSE-03 | Phase 2 | Pending |
-| MOUSE-04 | Phase 2 | Pending |
+| MOUSE-03 | Phase 2 | Complete |
+| MOUSE-04 | Phase 2 | Complete |
 | MOUSE-05 | Phase 4 | Pending |
 | MOUSE-06 | Phase 4 | Pending |
 | MOUSE-07 | Phase 3 | Pending |
@@ -74,4 +74,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-04-15*
-*Last updated: 2026-04-15 after roadmap creation*
+*Last updated: 2026-04-17 — MOUSE-03 and MOUSE-04 completed by Plan 02-01*

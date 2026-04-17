@@ -42,10 +42,11 @@ Plans:
   1. When a remote application sends DECSET 1000/1002/1003 escape sequences, ConnectBot records that mouse reporting is active
   2. When the remote application sends DECRESET to disable mouse reporting, ConnectBot stops tracking mouse state
   3. ConnectBot distinguishes between SGR extended encoding (DECSET 1006) and legacy X11 normal encoding and records which the remote app requested
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 02-01: TBD
+- [x] 02-01-PLAN.md — MouseReportingState sealed class + MouseEncodingFormat enum + TerminalBridge StateFlow scaffold
+- [ ] 02-02-PLAN.md — Relay DECSET/DECRESET parsing to drive mouseReportingState
 
 ### Phase 3: Touch Click Forwarding
 **Goal**: Users can tap the terminal screen to send mouse clicks that remote applications respond to
@@ -82,7 +83,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Nerd Font Bundling | 0/2 | Planning complete | - |
-| 2. Mouse Protocol Foundation | 0/0 | Not started | - |
+| 1. Nerd Font Bundling | 2/2 | Complete | 2026-04-17 |
+| 2. Mouse Protocol Foundation | 1/2 | In progress | - |
 | 3. Touch Click Forwarding | 0/0 | Not started | - |
 | 4. Scroll Gesture Forwarding | 0/0 | Not started | - |
