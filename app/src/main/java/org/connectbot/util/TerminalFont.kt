@@ -49,7 +49,7 @@ enum class TerminalFont(
         /**
          * Get a TerminalFont by its name (case-insensitive).
          * Returns null if the name represents a custom font (starts with "custom:").
-         * Returns SYSTEM_DEFAULT if not found and not a custom font.
+         * Returns null if no matching entry is found — caller decides fallback.
          */
         fun fromName(name: String?): TerminalFont? {
             if (name.isNullOrBlank()) return SYSTEM_DEFAULT
@@ -57,7 +57,7 @@ enum class TerminalFont(
             return entries.find {
                 it.name.equals(name, ignoreCase = true) ||
                     it.displayName.equals(name, ignoreCase = true)
-            } ?: SYSTEM_DEFAULT
+            }
         }
 
         /**
