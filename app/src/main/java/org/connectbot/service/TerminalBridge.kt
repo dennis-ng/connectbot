@@ -166,6 +166,17 @@ class TerminalBridge {
     private val _fontSizeFlow = MutableStateFlow(-1f)
     val fontSizeFlow: StateFlow<Float> = _fontSizeFlow.asStateFlow()
 
+    private val _mouseReportingState =
+        MutableStateFlow<MouseReportingState>(MouseReportingState.Disabled)
+
+    /**
+     * Current mouse reporting state requested by the remote application.
+     * `Disabled` until a DECSET escape sequence enables mouse reporting.
+     * Updated by [Relay] as it parses incoming bytes.
+     */
+    val mouseReportingState: StateFlow<MouseReportingState> =
+        _mouseReportingState.asStateFlow()
+
     @Deprecated("Use fontSizeFlow instead")
     private val fontSizeChangedListeners: MutableList<FontSizeChangedListener>
 
@@ -1035,6 +1046,17 @@ class TerminalBridge {
      */
     fun decreaseFontSize() {
         setFontSize(fontSizeSp - FONT_SIZE_STEP, false)
+    }
+
+    /**
+     * Update the tracked mouse reporting state. Invoked by [Relay] when it
+     * detects DECSET/DECRESET escape sequences in the incoming byte stream.
+     *
+     * `internal` visibility keeps this confined to the service package — UI
+     * code should only read `mouseReportingState`, never write to it.
+     */
+    internal fun updateMouseReportingState(state: MouseReportingState) {
+        _mouseReportingState.value = state
     }
 
     companion object {
