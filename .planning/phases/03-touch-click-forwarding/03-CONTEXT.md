@@ -43,9 +43,9 @@ When the remote application has enabled mouse reporting (tracked by Phase 2), tr
 
 ### Coordinate Mapping (pixel → row/column)
 
-- **D-04:** Compute character cell dimensions from the terminal's `Typeface` + `fontSize` using `android.graphics.Paint.measureText("M")` (monospace width) and `Paint.FontMetrics` (line height). This matches what termlib does internally for rendering.
+- **D-04:** Compute character cell dimensions from the terminal's `Typeface` + `fontSize` using `android.graphics.Paint.measureText("M")` (monospace width) and `Paint.FontMetrics.descent - FontMetrics.ascent` (line height). This matches what termlib does internally for rendering (verified in RESEARCH.md §Pitfall 3 via decompiled `TerminalKt.calculateDimensions`).
   - The cell width and height must be derived from the SAME typeface/fontSize that termlib uses so column/row positions line up with rendered glyphs.
-  - Account for termlib's internal border (`TERMINAL_BORDER_WIDTH = 4dp`, observed in termlib bytecode `TerminalKt` constants). Subtract this border from tap offset before dividing by cell width/height.
+  - **Correction vs earlier draft:** termlib's `TERMINAL_BORDER_WIDTH = 2dp` (not 4dp — verified via bytecode) AND it is applied via `Modifier.border(...)` which draws the stroke INSIDE the composable bounds without adding layout padding. As a result, at zoom 1.0x the tap `Offset` maps directly to cell coords: `col = floor(offset.x / cellWidth) + 1; row = floor(offset.y / cellHeight) + 1`. **No border subtraction is needed.** Pitfall 2 in RESEARCH.md flags a Wave-1 smoke test to confirm row/col 1,1 lands correctly.
   - Clamp the resulting row/column to `[1, dimensions.rows]` and `[1, dimensions.columns]` (1-based, per mouse protocol).
 
 - **D-05:** **New file** `app/src/main/java/org/connectbot/service/TerminalCellMetrics.kt` (pure-JVM helper, Robolectric-free tests). It computes cell width + cell height given `Typeface`, `fontSize`, `density`. Exposes:
