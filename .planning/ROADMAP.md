@@ -57,10 +57,12 @@ Plans:
   2. In tmux, tapping a pane selects it and tapping a window tab switches to it
   3. In vim, tapping a position moves the cursor there; in nano, tapping places the cursor at that position
   4. In mc (Midnight Commander), tapping a panel item selects it
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 03-01: TBD
+- [ ] 03-01-PLAN.md — MouseEventEncoder (X11 NORMAL + SGR EXTENDED byte encoding with encodeClickPair gate + clamp) and TerminalCellMetrics (pure-JVM pixelToCell + injected-measurer computeCellMetrics)
+- [ ] 03-02-PLAN.md — TerminalBridge.sendMouseClick wrapper + ConsoleScreen outer Box with pointerInput/detectTapGestures tap forwarding gated on mouseReportingState
+- [ ] 03-03-PLAN.md — Manual smoke-test matrix for MOUSE-07 compatibility (tmux/vim/nano/mc) + Pitfall 1 contingency for parent/child Compose pointer coexistence
 
 ### Phase 4: Scroll Gesture Forwarding
 **Goal**: Scroll gestures interact naturally with both remote applications and the local scrollback buffer
