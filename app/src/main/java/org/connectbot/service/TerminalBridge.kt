@@ -530,6 +530,24 @@ class TerminalBridge {
     }
 
     /**
+     * Send a mouse left-click (press + release) at the given 1-based [row]/[col]
+     * to the remote application, using the encoding currently enabled via DECSET.
+     * No-op when the remote has not enabled mouse reporting.
+     *
+     * Press and release ship as a single [TransportOperation.WriteData] so the
+     * remote app sees them back-to-back with no "button-held" gap (see Phase 3
+     * RESEARCH.md Pitfall 7).
+     */
+    fun sendMouseClick(row: Int, col: Int) {
+        val state = _mouseReportingState.value
+        Timber.d("sendMouseClick row=%d col=%d state=%s", row, col, state::class.simpleName)
+        val bytes = encodeClickPair(row, col, state) ?: return
+        transportOperations.trySend(
+            TransportOperation.WriteData(bytes)
+        )
+    }
+
+    /**
      * Request the parent ConsoleScreen to open the floating text input dialog.
      * Called from hardware camera button or other triggers.
      */
