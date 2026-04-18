@@ -29,6 +29,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,6 +95,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -113,7 +115,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.connectbot.R
 import org.connectbot.data.entity.Host
+import org.connectbot.service.MouseReportingState
 import org.connectbot.service.PromptRequest
+import org.connectbot.service.computeCellMetrics
+import org.connectbot.service.pixelToCell
 import org.connectbot.terminal.ProgressState
 import org.connectbot.terminal.SelectionController
 import org.connectbot.terminal.Terminal
@@ -482,6 +487,9 @@ fun ConsoleScreen(
                         val coroutineScope = rememberCoroutineScope()
                         // Observe font size changes for reactive updates
                         val fontSize by bridge.fontSizeFlow.collectAsState()
+                        // Observe mouse reporting state so tap handler can gate on DECSET (Phase 3)
+                        val mouseReportingState by bridge.mouseReportingState.collectAsState()
+                        val density = LocalDensity.current
 
                         // Show snackbar if font loading failed
                         LaunchedEffect(fontResult.loadFailed, fontResult.isLoading) {
@@ -494,29 +502,65 @@ fun ConsoleScreen(
                             }
                         }
 
-                        Terminal(
-                            terminalEmulator = bridge.terminalEmulator,
+                        // Outer pointerInput layer captures confirmed single-taps for mouse forwarding
+                        // (Phase 3 D-01). Only fires on confirmed single-tap — long-press, drag, and
+                        // multi-touch gestures still fall through to termlib's internal handler.
+                        // Keyed on `bridge` so the handler restarts when switching sessions.
+                        Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(
-                                    bottom = if (keyboardAlwaysVisible) TERMINAL_KEYBOARD_HEIGHT_DP.dp else 0.dp
-                                ),
-                            typeface = fontResult.typeface,
-                            initialFontSize = fontSize.sp,
-                            keyboardEnabled = true,
-                            showSoftKeyboard = showSoftwareKeyboard,
-                            focusRequester = termFocusRequester,
-                            forcedSize = forceSize,
-                            modifierManager = bridge.keyHandler,
-                            onSelectionControllerAvailable = { selectionController = it },
-                            onTerminalTap = { handleTerminalInteraction() },
-                            onImeVisibilityChanged = { visible ->
-                                imeVisible = visible
-                            },
-                            onHyperlinkClick = { url ->
-                                openUrl(url)
-                            }
-                        )
+                                .pointerInput(bridge) {
+                                    detectTapGestures(
+                                        onTap = { offset ->
+                                            val state = mouseReportingState
+                                            if (state is MouseReportingState.Enabled) {
+                                                val metrics = computeCellMetrics(
+                                                    fontResult.typeface,
+                                                    fontSize,
+                                                    density
+                                                )
+                                                val dims = bridge.terminalEmulator.dimensions
+                                                val (row, col) = pixelToCell(
+                                                    offset.x,
+                                                    offset.y,
+                                                    metrics,
+                                                    dims.rows,
+                                                    dims.columns
+                                                )
+                                                bridge.sendMouseClick(row, col)
+                                            }
+                                            // Always reset title-bar + keyboard timers on any
+                                            // confirmed tap (D-02 — preserve UX invariant
+                                            // regardless of mouse-reporting gate state).
+                                            handleTerminalInteraction()
+                                        }
+                                    )
+                                }
+                        ) {
+                            Terminal(
+                                terminalEmulator = bridge.terminalEmulator,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(
+                                        bottom = if (keyboardAlwaysVisible) TERMINAL_KEYBOARD_HEIGHT_DP.dp else 0.dp
+                                    ),
+                                typeface = fontResult.typeface,
+                                initialFontSize = fontSize.sp,
+                                keyboardEnabled = true,
+                                showSoftKeyboard = showSoftwareKeyboard,
+                                focusRequester = termFocusRequester,
+                                forcedSize = forceSize,
+                                modifierManager = bridge.keyHandler,
+                                onSelectionControllerAvailable = { selectionController = it },
+                                onTerminalTap = { handleTerminalInteraction() },
+                                onImeVisibilityChanged = { visible ->
+                                    imeVisible = visible
+                                },
+                                onHyperlinkClick = { url ->
+                                    openUrl(url)
+                                }
+                            )
+                        }
 
                         // Set up text input request callback from bridge (for camera button)
                         SideEffect {
