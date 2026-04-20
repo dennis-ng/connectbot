@@ -29,6 +29,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -99,6 +100,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -120,6 +122,7 @@ import org.connectbot.R
 import org.connectbot.data.entity.Host
 import org.connectbot.service.MouseReportingState
 import org.connectbot.service.PromptRequest
+import org.connectbot.service.WheelDirection
 import org.connectbot.service.computeCellMetrics
 import org.connectbot.service.pixelToCell
 import org.connectbot.terminal.ProgressState
@@ -492,6 +495,8 @@ fun ConsoleScreen(
                         val fontSize by bridge.fontSizeFlow.collectAsState()
                         // Observe mouse reporting state so tap handler can gate on DECSET (Phase 3)
                         val mouseReportingState by bridge.mouseReportingState.collectAsState()
+                        // Observe alternate-screen state so scroll handler can gate on DECSET 1049/1047/47 (Phase 4)
+                        val alternateScreenActive by bridge.alternateScreenActive.collectAsState()
                         val density = LocalDensity.current
 
                         // Show snackbar if font loading failed
@@ -560,6 +565,88 @@ fun ConsoleScreen(
                                         // confirmed tap (D-02 — preserve UX invariant
                                         // regardless of mouse-reporting gate state).
                                         handleTerminalInteraction()
+                                    }
+                                }
+                                .pointerInput(bridge, mouseReportingState, alternateScreenActive, fontSize) {
+                                    // Sibling pointerInput captures vertical drag for mouse wheel forwarding
+                                    // (Phase 4 D-04). Only installs the gesture loop body when BOTH mouse
+                                    // reporting is Enabled AND the remote is on the alternate screen; otherwise
+                                    // the drag falls through to termlib's internal Scroll GestureType (MOUSE-06).
+                                    val state = mouseReportingState
+                                    if (state !is MouseReportingState.Enabled || !alternateScreenActive) {
+                                        return@pointerInput
+                                    }
+                                    val metrics = computeCellMetrics(
+                                        fontResult.typeface,
+                                        fontSize,
+                                        density
+                                    )
+                                    val cellHeightPx = metrics.cellHeightPx
+                                    // Pitfall 4 guard: font not yet loaded → 0f → infinite-loop protection.
+                                    if (cellHeightPx <= 0f) return@pointerInput
+                                    val dims = bridge.terminalEmulator.dimensions
+                                    val slop = viewConfiguration.touchSlop
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown(
+                                            requireUnconsumed = false,
+                                            pass = PointerEventPass.Initial
+                                        )
+                                        down.consume()
+                                        var accumulatedDy = 0f
+                                        var totalDx = 0f
+                                        var totalDy = 0f
+                                        var orientationLocked: Orientation? = null
+                                        while (true) {
+                                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                            if (!change.pressed) break
+                                            val delta = change.positionChange()
+                                            totalDx += delta.x
+                                            totalDy += delta.y
+                                            // Orientation lock (Pitfall 7) — horizontal drift must not emit wheels.
+                                            if (orientationLocked == null) {
+                                                if (kotlin.math.abs(totalDx) > slop ||
+                                                    kotlin.math.abs(totalDy) > slop
+                                                ) {
+                                                    orientationLocked =
+                                                        if (kotlin.math.abs(totalDx) > kotlin.math.abs(totalDy)) {
+                                                            Orientation.Horizontal
+                                                        } else {
+                                                            Orientation.Vertical
+                                                        }
+                                                }
+                                            }
+                                            if (orientationLocked != Orientation.Vertical) {
+                                                change.consume()
+                                                continue
+                                            }
+                                            accumulatedDy += delta.y
+                                            // Swipe down (dy > 0) → content moves up (earlier lines revealed) → WHEEL_UP (D-12).
+                                            while (accumulatedDy >= cellHeightPx) {
+                                                val (row, col) = pixelToCell(
+                                                    change.position.x,
+                                                    change.position.y,
+                                                    metrics,
+                                                    dims.rows,
+                                                    dims.columns
+                                                )
+                                                bridge.sendMouseWheel(WheelDirection.UP, row, col)
+                                                accumulatedDy -= cellHeightPx
+                                            }
+                                            // Swipe up (dy < 0) → content moves down → WHEEL_DOWN (D-12).
+                                            while (accumulatedDy <= -cellHeightPx) {
+                                                val (row, col) = pixelToCell(
+                                                    change.position.x,
+                                                    change.position.y,
+                                                    metrics,
+                                                    dims.rows,
+                                                    dims.columns
+                                                )
+                                                bridge.sendMouseWheel(WheelDirection.DOWN, row, col)
+                                                accumulatedDy += cellHeightPx
+                                            }
+                                            change.consume()
+                                        }
                                     }
                                 }
                         ) {
