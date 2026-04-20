@@ -177,6 +177,19 @@ class TerminalBridge {
     val mouseReportingState: StateFlow<MouseReportingState> =
         _mouseReportingState.asStateFlow()
 
+    private val _alternateScreenActive = MutableStateFlow(false)
+
+    /**
+     * Whether the remote application is currently using the alternate screen
+     * buffer (DECSET 1049 / 1047 / 47). `false` until a DECSET escape sequence
+     * enables an alternate-screen mode. Updated by [Relay] as it parses incoming
+     * bytes.
+     *
+     * Read by the UI layer to gate scroll-gesture forwarding — wheel events are
+     * only sent to the remote when this AND [mouseReportingState] are `Enabled`.
+     */
+    val alternateScreenActive: StateFlow<Boolean> = _alternateScreenActive.asStateFlow()
+
     @Deprecated("Use fontSizeFlow instead")
     private val fontSizeChangedListeners: MutableList<FontSizeChangedListener>
 
@@ -1081,6 +1094,17 @@ class TerminalBridge {
      */
     internal fun updateMouseReportingState(state: MouseReportingState) {
         _mouseReportingState.value = state
+    }
+
+    /**
+     * Update the tracked alternate-screen-buffer state. Invoked by [Relay] when
+     * it detects DECSET/DECRESET 1049 / 1047 / 47 sequences.
+     *
+     * `internal` visibility keeps this confined to the service package — UI
+     * code should only read `alternateScreenActive`, never write to it.
+     */
+    internal fun updateAlternateScreenActive(active: Boolean) {
+        _alternateScreenActive.value = active
     }
 
     companion object {

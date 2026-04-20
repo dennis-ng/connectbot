@@ -57,6 +57,10 @@ class Relay(
         bridge.updateMouseReportingState(newState)
     }
 
+    private val altScreenParser = AltScreenParser { active ->
+        bridge.updateAlternateScreenActive(active)
+    }
+
     private val sourceBuffer = ByteBuffer.allocate(BUFFER_SIZE)
     private val charBuffer = CharBuffer.allocate(BUFFER_SIZE)
     private val destBuffer = ByteBuffer.allocate(BUFFER_SIZE)
@@ -128,11 +132,13 @@ class Relay(
                 if (bytesRead == -1) {
                     endOfInput = true
                 } else {
-                    // Scan the newly-read bytes for DECSET/DECRESET mouse-mode sequences
-                    // BEFORE they are decoded and passed to the terminal emulator. The parser
-                    // does not mutate the buffer — bytes are forwarded unchanged.
+                    // Scan the newly-read bytes for DECSET/DECRESET private-mode
+                    // sequences (mouse reporting + alternate screen) BEFORE they
+                    // are decoded and passed to the terminal emulator. Parsers
+                    // do not mutate the buffer — bytes are forwarded unchanged.
                     if (bytesRead > 0) {
                         mouseSequenceParser.parse(sourceBuffer.array(), offset, bytesRead)
+                        altScreenParser.parse(sourceBuffer.array(), offset, bytesRead)
                     }
                     // Advance position to reflect new data
                     sourceBuffer.position(offset + bytesRead)
