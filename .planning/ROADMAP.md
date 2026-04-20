@@ -78,7 +78,7 @@ Plans:
 Plans:
 - [x] 04-01-PLAN.md — AltScreenParser (DECSET 1049/1047/47) + TerminalBridge.alternateScreenActive StateFlow + Relay additive parser wiring
 - [x] 04-02-PLAN.md — MouseEventEncoder wheel extension (MouseButton.WHEEL_UP/WHEEL_DOWN, encodeWheelEvent helper) + WheelDirection enum
-- [ ] 04-03-PLAN.md — TerminalBridge.sendMouseWheel both-gates-must-pass bridge method + ConsoleScreen sibling scroll pointerInput with MOUSE-06 fall-through
+- [x] 04-03-PLAN.md — TerminalBridge.sendMouseWheel both-gates-must-pass bridge method + ConsoleScreen sibling scroll pointerInput with MOUSE-06 fall-through
 - [ ] 04-04-PLAN.md — Manual smoke matrix for MOUSE-02/05/06 on-device verification (Pitfall 1 decisive MOUSE-06 validation)
 
 ## Progress
@@ -91,4 +91,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 | 1. Nerd Font Bundling | 2/2 | Complete | 2026-04-17 |
 | 2. Mouse Protocol Foundation | 2/2 | Complete | 2026-04-17 |
 | 3. Touch Click Forwarding | 0/0 | Not started | - |
-| 4. Scroll Gesture Forwarding | 2/4 | In Progress|  |
+| 4. Scroll Gesture Forwarding | 3/4 | In Progress|  |
