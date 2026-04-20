@@ -23,7 +23,13 @@ package org.connectbot.service
  */
 enum class MouseButton(val code: Int) {
     /** Primary / left button — Cb = 0 in both X11 NORMAL and SGR EXTENDED. */
-    LEFT(0)
+    LEFT(0),
+
+    /** Wheel up — Cb = 64 in both X11 NORMAL and SGR EXTENDED (xterm convention). */
+    WHEEL_UP(64),
+
+    /** Wheel down — Cb = 65 in both X11 NORMAL and SGR EXTENDED (xterm convention). */
+    WHEEL_DOWN(65)
 }
 
 /**
@@ -136,4 +142,31 @@ fun encodeClickPair(row: Int, col: Int, state: MouseReportingState): ByteArray? 
         MouseButton.LEFT, row, col, MouseEventType.RELEASE, state.encoding
     )
     return press + release
+}
+
+/**
+ * Encode a single mouse wheel event at the given 1-based [row]/[col] for the
+ * current mouse reporting [state]. Wheel events are press-only (xterm spec —
+ * no release counterpart). [direction] must be [MouseButton.WHEEL_UP] or
+ * [MouseButton.WHEEL_DOWN]; other buttons throw [IllegalArgumentException].
+ *
+ * Returns null when reporting is [MouseReportingState.Disabled] so callers can
+ * gate without an extra branch — matches the [encodeClickPair] null-gate
+ * contract. X11 NORMAL coordinate clamping at 223 (inherited from
+ * [MouseEventEncoder.encodeClick]) provides the coord-overflow mitigation for
+ * T-04-02.
+ */
+fun encodeWheelEvent(
+    direction: MouseButton,
+    row: Int,
+    col: Int,
+    state: MouseReportingState
+): ByteArray? {
+    require(direction == MouseButton.WHEEL_UP || direction == MouseButton.WHEEL_DOWN) {
+        "encodeWheelEvent requires WHEEL_UP or WHEEL_DOWN, got $direction"
+    }
+    if (state !is MouseReportingState.Enabled) return null
+    return MouseEventEncoder.encodeClick(
+        direction, row, col, MouseEventType.PRESS, state.encoding
+    )
 }
