@@ -62,7 +62,7 @@ Plans:
 Plans:
 - [x] 03-01-PLAN.md — MouseEventEncoder (X11 NORMAL + SGR EXTENDED byte encoding with encodeClickPair gate + clamp) and TerminalCellMetrics (pure-JVM pixelToCell + injected-measurer computeCellMetrics)
 - [x] 03-02-PLAN.md — TerminalBridge.sendMouseClick wrapper + ConsoleScreen outer Box with pointerInput/detectTapGestures tap forwarding gated on mouseReportingState
-- [ ] 03-03-PLAN.md — Manual smoke-test matrix for MOUSE-07 compatibility (tmux/vim/nano/mc) + Pitfall 1 contingency for parent/child Compose pointer coexistence
+- [x] 03-03-PLAN.md — Manual smoke-test matrix for MOUSE-07 compatibility (tmux/vim/nano/mc) + Pitfall 1 contingency for parent/child Compose pointer coexistence
 
 ### Phase 4: Scroll Gesture Forwarding
 **Goal**: Scroll gestures interact naturally with both remote applications and the local scrollback buffer
