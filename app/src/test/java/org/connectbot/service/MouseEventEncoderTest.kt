@@ -135,4 +135,75 @@ class MouseEventEncoderTest {
             "\u001B[<0;5;3M\u001B[<0;5;3m".toByteArray(Charsets.ISO_8859_1)
         )
     }
+
+    @Test
+    fun `encodeWheelEvent WHEEL_DOWN at col=5 row=10 SGR emits correct bytes`() {
+        val result = encodeWheelEvent(
+            direction = MouseButton.WHEEL_DOWN,
+            row = 10,
+            col = 5,
+            state = MouseReportingState.Enabled(MouseEncodingFormat.SGR_EXTENDED)
+        )
+        assertThat(result).isEqualTo("\u001B[<65;5;10M".toByteArray(Charsets.ISO_8859_1))
+    }
+
+    @Test
+    fun `encodeWheelEvent WHEEL_UP at col=1 row=1 SGR emits correct bytes`() {
+        val result = encodeWheelEvent(
+            direction = MouseButton.WHEEL_UP,
+            row = 1,
+            col = 1,
+            state = MouseReportingState.Enabled(MouseEncodingFormat.SGR_EXTENDED)
+        )
+        assertThat(result).isEqualTo("\u001B[<64;1;1M".toByteArray(Charsets.ISO_8859_1))
+    }
+
+    @Test
+    fun `encodeWheelEvent WHEEL_DOWN at col=5 row=10 X11 emits correct bytes`() {
+        val result = encodeWheelEvent(
+            direction = MouseButton.WHEEL_DOWN,
+            row = 10,
+            col = 5,
+            state = MouseReportingState.Enabled(MouseEncodingFormat.X11_NORMAL)
+        )
+        // Cb=65+32=0x61, col=5+32=0x25, row=10+32=0x2A
+        assertThat(result).isEqualTo(
+            byteArrayOf(0x1B, 0x5B, 0x4D, 0x61, 0x25, 0x2A)
+        )
+    }
+
+    @Test
+    fun `encodeWheelEvent X11 clamps col=300 row=300 to 223`() {
+        val result = encodeWheelEvent(
+            direction = MouseButton.WHEEL_DOWN,
+            row = 300,
+            col = 300,
+            state = MouseReportingState.Enabled(MouseEncodingFormat.X11_NORMAL)
+        )
+        // 223+32=255=0xFF — T-04-02 mitigation against coord overflow.
+        assertThat(result).isEqualTo(
+            byteArrayOf(0x1B, 0x5B, 0x4D, 0x61, 0xFF.toByte(), 0xFF.toByte())
+        )
+    }
+
+    @Test
+    fun `encodeWheelEvent returns null when state is Disabled`() {
+        val result = encodeWheelEvent(
+            direction = MouseButton.WHEEL_UP,
+            row = 5,
+            col = 5,
+            state = MouseReportingState.Disabled
+        )
+        assertThat(result).isNull()
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `encodeWheelEvent throws when direction is LEFT`() {
+        encodeWheelEvent(
+            direction = MouseButton.LEFT,
+            row = 5,
+            col = 5,
+            state = MouseReportingState.Enabled(MouseEncodingFormat.SGR_EXTENDED)
+        )
+    }
 }
