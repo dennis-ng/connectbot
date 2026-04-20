@@ -29,7 +29,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,6 +97,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -502,39 +505,62 @@ fun ConsoleScreen(
                             }
                         }
 
-                        // Outer pointerInput layer captures confirmed single-taps for mouse forwarding
-                        // (Phase 3 D-01). Only fires on confirmed single-tap — long-press, drag, and
-                        // multi-touch gestures still fall through to termlib's internal handler.
-                        // Keyed on `bridge` so the handler restarts when switching sessions.
+                        // Outer pointerInput captures taps for mouse forwarding (Phase 3 D-01).
+                        // When mouse reporting is Enabled we consume the down event on the
+                        // Initial pass so termlib's inner awaitFirstDown (requireUnconsumed = true)
+                        // skips the gesture — this prevents termlib's 500ms long-press timer from
+                        // engaging its selection magnifier when the user just means to tap.
+                        // We then use an extended 1s tap window so a slightly-long tap still
+                        // registers as a click. When Disabled, we don't consume — termlib's
+                        // selection + drag gestures work as before.
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .pointerInput(bridge) {
-                                    detectTapGestures(
-                                        onTap = { offset ->
-                                            val state = mouseReportingState
-                                            if (state is MouseReportingState.Enabled) {
-                                                val metrics = computeCellMetrics(
-                                                    fontResult.typeface,
-                                                    fontSize,
-                                                    density
-                                                )
-                                                val dims = bridge.terminalEmulator.dimensions
-                                                val (row, col) = pixelToCell(
-                                                    offset.x,
-                                                    offset.y,
-                                                    metrics,
-                                                    dims.rows,
-                                                    dims.columns
-                                                )
-                                                bridge.sendMouseClick(row, col)
-                                            }
-                                            // Always reset title-bar + keyboard timers on any
-                                            // confirmed tap (D-02 — preserve UX invariant
-                                            // regardless of mouse-reporting gate state).
-                                            handleTerminalInteraction()
+                                .pointerInput(bridge, mouseReportingState) {
+                                    val tapWindowMs = 1000L
+                                    val slop = viewConfiguration.touchSlop
+                                    awaitEachGesture {
+                                        val state = mouseReportingState
+                                        val enabled = state is MouseReportingState.Enabled
+                                        val pass =
+                                            if (enabled) PointerEventPass.Initial else PointerEventPass.Main
+                                        val down = awaitFirstDown(
+                                            requireUnconsumed = false,
+                                            pass = pass
+                                        )
+                                        if (enabled) down.consume()
+                                        val timeoutMs =
+                                            if (enabled) tapWindowMs else viewConfiguration.longPressTimeoutMillis
+                                        val up = withTimeoutOrNull(timeoutMs) {
+                                            waitForUpOrCancellation(pass)
+                                        } ?: return@awaitEachGesture
+                                        val movedX = up.position.x - down.position.x
+                                        val movedY = up.position.y - down.position.y
+                                        val distance =
+                                            kotlin.math.sqrt(movedX * movedX + movedY * movedY)
+                                        if (distance >= slop) return@awaitEachGesture
+                                        if (enabled) {
+                                            up.consume()
+                                            val metrics = computeCellMetrics(
+                                                fontResult.typeface,
+                                                fontSize,
+                                                density
+                                            )
+                                            val dims = bridge.terminalEmulator.dimensions
+                                            val (row, col) = pixelToCell(
+                                                up.position.x,
+                                                up.position.y,
+                                                metrics,
+                                                dims.rows,
+                                                dims.columns
+                                            )
+                                            bridge.sendMouseClick(row, col)
                                         }
-                                    )
+                                        // Always reset title-bar + keyboard timers on any
+                                        // confirmed tap (D-02 — preserve UX invariant
+                                        // regardless of mouse-reporting gate state).
+                                        handleTerminalInteraction()
+                                    }
                                 }
                         ) {
                             Terminal(
