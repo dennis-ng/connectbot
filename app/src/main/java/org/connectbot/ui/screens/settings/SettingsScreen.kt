@@ -325,8 +325,11 @@ fun SettingsScreenContent(
                 val presetEntries = if (BuildConfig.HAS_DOWNLOADABLE_FONTS) {
                     TerminalFont.entries.map { it.displayName to it.name }
                 } else {
-                    // In OSS builds, only show System Default (which doesn't require download)
-                    listOf(TerminalFont.SYSTEM_DEFAULT.displayName to TerminalFont.SYSTEM_DEFAULT.name)
+                    // In OSS builds, show System Default + any bundled fonts (loaded from assets,
+                    // no Google Play Services required). Downloadable fonts are still gated out.
+                    TerminalFont.entries
+                        .filter { it == TerminalFont.SYSTEM_DEFAULT || it.assetPath != null }
+                        .map { it.displayName to it.name }
                 }
                 val customEntries = if (BuildConfig.HAS_DOWNLOADABLE_FONTS) {
                     uiState.customFonts.map { it to TerminalFont.createCustomFontValue(it) }

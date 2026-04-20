@@ -171,7 +171,8 @@ class SettingsViewModel @Inject constructor(
             bellVolume = prefs.getFloat("bellVolume", 0.5f),
             bellVibrate = prefs.getBoolean("bellVibrate", true),
             bellNotification = prefs.getBoolean("bellNotification", false),
-            fontFamily = prefs.getString("fontFamily", "SYSTEM_DEFAULT") ?: "SYSTEM_DEFAULT",
+            fontFamily = prefs.getString(PreferenceConstants.FONT_FAMILY, PreferenceConstants.FONT_FAMILY_DEFAULT)
+                ?: PreferenceConstants.FONT_FAMILY_DEFAULT,
             customFonts = customFonts,
             customTerminalTypes = customTerminalTypes,
             localFonts = localFonts,

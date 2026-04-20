@@ -84,7 +84,7 @@ object PreferenceConstants {
 
     /* Font settings */
     const val FONT_FAMILY: String = "fontFamily"
-    const val FONT_FAMILY_DEFAULT: String = "SYSTEM_DEFAULT"
+    const val FONT_FAMILY_DEFAULT: String = "MESLO_LGS_NF"
     const val CUSTOM_FONTS: String = "customFonts"
 
     /* Theme */
