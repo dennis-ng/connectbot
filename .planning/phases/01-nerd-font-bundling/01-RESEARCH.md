@@ -127,7 +127,7 @@ app/src/main/java/org/connectbot/
 private fun loadBundledFont(assetPath: String): Typeface {
     val cacheKey = "bundled:${assetPath.lowercase()}"
     fontCache[cacheKey]?.let { return it }
-    
+
     return try {
         val typeface = Typeface.createFromAsset(context.assets, assetPath)
         fontCache[cacheKey] = typeface
