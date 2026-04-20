@@ -762,32 +762,37 @@ fun sendMouseWheel(direction: WheelDirection, row: Int, col: Int) {
 
 **Risk prioritization:** A2 and A3 are the only assumptions that could materially invalidate the design. Both are MEDIUM risk and both are addressed by smoke-test rows in the Phase 4 manual matrix. Everything else is HIGH-confidence citation-backed.
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should the scroll `pointerInput` consume on Initial pass (pre-empting termlib) or Main pass (letting termlib act first)?**
    - What we know: Phase 3 tap loop uses Initial pass when reporting is Enabled, so termlib's `requireUnconsumed = true` `awaitFirstDown` skips. This is a proven pattern.
    - What's unclear: If scroll loop also uses Initial pass, both tap and scroll consume the down event. Does this double-consume cause any observable issue? Probably not (`consume()` is idempotent per Compose docs), but smoke-test needs to verify.
    - Recommendation: Use Initial pass for symmetry with Phase 3. Add a smoke-test assertion that consuming twice does not cause a ClassCastException or similar.
+   - **RESOLVED:** Plan 04-03 Task 2 uses `PointerEventPass.Initial` when both gates pass (mirrors Phase 3 tap loop pattern; on-device smoke matrix Row 1 verifies MOUSE-06 is not regressed).
 
 2. **Should `encodeWheelEvent` accept a `WheelDirection` parameter (UI-friendly) or a `MouseButton` parameter (internal)?**
    - What we know: CONTEXT.md D-07 says `encodeWheelEvent(direction: MouseButton, row, col, state)` takes `MouseButton` with a runtime `require(direction in {WHEEL_UP, WHEEL_DOWN})`. D-10 says `sendMouseWheel(direction: WheelDirection, ...)` takes `WheelDirection`.
    - What's unclear: The UI → bridge path uses `WheelDirection`; the bridge → encoder path needs conversion. Is the indirection worth it?
    - Recommendation: YES — keep `WheelDirection` at the UI↔bridge boundary, convert to `MouseButton` inside `sendMouseWheel`. Insulates UI from encoder internals; type-safe at each boundary.
+   - **RESOLVED:** Plan 04-02 creates a separate `WheelDirection` enum in `app/src/main/java/org/connectbot/service/WheelDirection.kt`; `MouseButton.WHEEL_UP/WHEEL_DOWN` remain as internal implementation-layer encoding details.
 
 3. **Should the scroll loop use `down.id` pointer tracking (recommended in Example 4) or the first change in each event (simpler)?**
    - What we know: Multi-finger gestures (pinch-zoom, two-finger scroll) are handled by termlib's `Zoom` gesture type. If we don't track `down.id`, a second finger arriving mid-drag might be selected for `positionChange()`.
    - What's unclear: How often does this happen in practice? User probably doesn't add a second finger mid-scroll.
    - Recommendation: Track `down.id`. Cost is one line of code; robustness is significant.
+   - **RESOLVED:** Plan 04-03 Task 2 code uses `down.id` for the inner `awaitPointerEvent` loop; falls out of the loop when that specific pointer lifts (line ~534 of the pasted action code).
 
 4. **Should orientation lock use `viewConfiguration.touchSlop` or a larger threshold?**
    - What we know: `viewConfiguration.touchSlop` is typically 8dp on Android. After 8dp drag, orientation is locked.
    - What's unclear: Is 8dp enough for reliable orientation classification on small phone screens?
    - Recommendation: Start with `viewConfiguration.touchSlop`. Revisit in smoke test if horizontal drags trigger false positives.
+   - **RESOLVED:** Plan 04-03 Task 2 uses `viewConfiguration.touchSlop`.
 
 5. **Does termlib's internal Scroll gesture work on the MAIN screen regardless of whether our sibling pointerInput is present?**
    - What we know: Bytecode confirms termlib has its own scroll gesture handler. Empirical Phase 3 validation shows termlib's handler coexists with our Phase 3 tap loop.
    - What's unclear: Whether adding a SECOND sibling `pointerInput` alters the pointer-dispatch graph in any way that breaks termlib's inner handler.
    - Recommendation: On-device smoke test. Row MUST be "main-screen bash, vertical swipe, observe scrollback". This is Pitfall 1 in one sentence.
+   - **RESOLVED pending on-device confirmation:** Plan 04-04 Row 1 is the decisive smoke test; Plan 04-03 Task 2's early-return when gates fail leaves termlib's gesture loop unchallenged (no consume, no installed pointerInput path taken).
 
 ## Environment Availability
 

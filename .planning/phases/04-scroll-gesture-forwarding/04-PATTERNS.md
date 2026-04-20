@@ -17,7 +17,7 @@
 | `app/src/main/java/org/connectbot/service/Relay.kt` (MODIFIED — add `altScreenParser` field + parse call) | pipeline wiring (additive parser injection) | byte-stream (pass-through) | existing `mouseSequenceParser` field (`Relay.kt:56-58`) + `parse(...)` call (`Relay.kt:135`) | exact |
 | `app/src/main/java/org/connectbot/ui/screens/console/ConsoleScreen.kt` (MODIFIED — add sibling scroll `pointerInput` + `alternateScreenActive` observer) | gesture-handler (Compose `pointerInput`) | event-driven (pointer events → bridge method calls) | Phase 3 tap `pointerInput` at `ConsoleScreen.kt:508-564` (same outer Box; sibling modifier) | exact (sibling pattern on same Box) |
 | `app/src/test/manual/phase-04-mouse-scroll-smoke.md` (NEW) | manual-smoke doc | human-driven verification matrix | `app/src/test/manual/phase-03-mouse-click-smoke.md` | exact |
-| `app/src/androidTest/java/org/connectbot/ui/screens/console/ConsoleScreenScrollTest.kt` (NEW — OPTIONAL if planner adds Compose UI test for scroll) | instrumentation test (Compose UI Test + Hilt) | request-response (synthesized gesture → observable state) | `app/src/androidTest/java/org/connectbot/HostListScreenTest.kt` | role-match (same test harness; different assertions) |
+| `app/src/androidTest/java/org/connectbot/ui/screens/console/ConsoleScreenScrollTest.kt` (REMOVED per Blocker 3 resolution — manual smoke matrix covers this; kept in manifest for historical traceability only) | ~~instrumentation test (Compose UI Test + Hilt)~~ — superseded by Plan 04-04 manual smoke matrix | n/a | n/a — analog retired | removed |
 
 ## Pattern Assignments
 
@@ -1191,9 +1191,11 @@ COPY VERBATIM (update row count to match Phase 4 — 9 or 10 rows).
 
 ---
 
-### `app/src/androidTest/java/org/connectbot/ui/screens/console/ConsoleScreenScrollTest.kt` (NEW — OPTIONAL)
+### `app/src/androidTest/java/org/connectbot/ui/screens/console/ConsoleScreenScrollTest.kt` (REMOVED per Blocker 3 resolution — manual smoke matrix covers this)
 
-**Analog:** `app/src/androidTest/java/org/connectbot/HostListScreenTest.kt` (entire 90+ lines).
+**Status:** REMOVED. This analog was originally proposed as an OPTIONAL Compose UI Test. Per the Phase 4 checker revision (Blocker 3), the on-device manual smoke matrix in Plan 04-04 covers MOUSE-02/05/06 gate semantics exclusively (no Compose UI instrumentation test). Phase 3 precedent — the tap loop was verified entirely by manual smoke matrix without a Compose UI test — applies here. The section below is preserved for historical traceability only; do NOT create this file during execution.
+
+**Analog (retained for reference only):** `app/src/androidTest/java/org/connectbot/HostListScreenTest.kt` (entire 90+ lines).
 
 **License header + imports + Hilt setup** (HostListScreenTest.kt:1-47):
 
@@ -1254,7 +1256,7 @@ class HostListScreenTest {
 ### Pattern A: License Header (all new .kt files)
 
 **Source:** Every .kt file in `app/src/main/java/org/connectbot/` starts with this block.
-**Apply to:** `AltScreenParser.kt`, `AltScreenParserTest.kt`, `WheelDirection.kt`, `ConsoleScreenScrollTest.kt` (if created).
+**Apply to:** `AltScreenParser.kt`, `AltScreenParserTest.kt`, `WheelDirection.kt`, `RelayAltScreenWiringTest.kt`, `TerminalBridgeSendMouseWheelTest.kt`.
 
 ```kotlin
 /*

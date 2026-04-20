@@ -2,7 +2,7 @@
 phase: 4
 slug: scroll-gesture-forwarding
 status: draft
-nyquist_compliant: false
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-04-21
 ---
@@ -45,7 +45,7 @@ Planner fills this table when decomposing plans into tasks. Keep one row per tas
 | 04-01-02 | 01 | 1 | MOUSE-05 | T-04-01 | Relay wiring is additive; byte stream to `terminalEmulator.writeInput` is byte-identical to pre-plan behavior | unit | `./gradlew :app:testOssDebugUnitTest --tests "org.connectbot.service.RelayAltScreenWiringTest"` | ❌ W0 | ⬜ pending |
 | 04-02-01 | 02 | 1 | MOUSE-02 | T-04-02 | Wheel byte recipes match xterm spec exactly; X11 coord clamp at 223; no release byte emitted | unit | `./gradlew :app:testOssDebugUnitTest --tests "org.connectbot.service.MouseEventEncoderTest"` | ✅ (extend existing) | ⬜ pending |
 | 04-03-01 | 03 | 2 | MOUSE-02, MOUSE-05 | T-04-03 | `sendMouseWheel` no-ops when either gate is false; emits exactly one WriteData per wheel tick when both gates pass | unit | `./gradlew :app:testOssDebugUnitTest --tests "org.connectbot.service.TerminalBridgeSendMouseWheelTest"` | ❌ W0 | ⬜ pending |
-| 04-03-02 | 03 | 2 | MOUSE-02, MOUSE-05, MOUSE-06 | T-04-04 | ConsoleScreen sibling `pointerInput` only forwards when both gates pass; main-screen scrollback remains functional (Pitfall 1) | integration (Compose UI Test) + manual | `./gradlew :app:connectedOssDebugAndroidTest --tests "org.connectbot.ui.screens.console.ConsoleScreenScrollTest"` | ❌ W0 | ⬜ pending |
+| 04-03-02 | 03 | 2 | MOUSE-02, MOUSE-05, MOUSE-06 | T-04-04 | ConsoleScreen sibling `pointerInput` only forwards when both gates pass; main-screen scrollback remains functional (Pitfall 1) | manual (smoke matrix) | `cat app/src/test/manual/phase-04-mouse-scroll-smoke.md` + device signoff | N/A | ⬜ pending |
 | 04-04-01 | 04 | 3 | MOUSE-02, MOUSE-05, MOUSE-06 | — | On-device smoke matrix signed off against tmux / vim / nano / less / bash | manual | `cat app/src/test/manual/phase-04-mouse-scroll-smoke.md` | ❌ W0 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
@@ -62,7 +62,6 @@ Files the planner should commit as stubs before Wave 1 so Wave 1 has somewhere t
 - [ ] `app/src/test/java/org/connectbot/service/RelayAltScreenWiringTest.kt` — stub for "new parser is called on the same bytes as MouseSequenceParser, in the same order, without consumption" (MOUSE-05)
 - [ ] Extend `app/src/test/java/org/connectbot/service/MouseEventEncoderTest.kt` (existing file) with stub `@Test fun encodeWheelEvent_sgr_wheelDown_exactBytes`, `..._x11_coord_clamp`, `..._disabled_returns_null`, etc. (MOUSE-02)
 - [ ] `app/src/test/java/org/connectbot/service/TerminalBridgeSendMouseWheelTest.kt` — stubs for gate combinations (Disabled / Enabled + altScreen=false / Enabled + altScreen=true), log-format assertion, `transportOperations.trySend` invocation count (MOUSE-02, MOUSE-05)
-- [ ] `app/src/androidTest/java/org/connectbot/ui/screens/console/ConsoleScreenScrollTest.kt` — stubs for Compose UI Test with synthesized vertical drag; gate state fed via fake bridge; asserts no transport write when gates fail; asserts 1 wheel tick per `cellHeightPx` of drag when gates pass (MOUSE-02, MOUSE-05, MOUSE-06 indirect)
 - [ ] `app/src/test/manual/phase-04-mouse-scroll-smoke.md` — 10-row matrix from 04-RESEARCH.md §Manual Test Matrix (MOUSE-02, MOUSE-05, MOUSE-06 — on-device signoff)
 
 *No new test framework installs required — JUnit 4 + AssertJ + Robolectric + Compose UI Test already present per Phase 3.*
@@ -73,6 +72,7 @@ Files the planner should commit as stubs before Wave 1 so Wave 1 has somewhere t
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
+| ConsoleScreen sibling pointerInput gate semantics (MOUSE-02/05/06 end-to-end) | MOUSE-02, MOUSE-05, MOUSE-06 | Compose UI instrumentation test requires device/emulator; smoke matrix already covers this on physical Android device; Phase 3 precedent (tap loop) verified manually with no Compose UI test | Follow `phase-04-mouse-scroll-smoke.md` rows 1 (bash main-screen), 2 (vim alt-screen), 3 (tmux), 6 (gate negative case) |
 | vim scroll-forwarding (alt-screen + `:set mouse=a`) | MOUSE-02, MOUSE-05 | Requires live remote with vim + long file; verifies end-to-end byte flow to remote app | Follow `phase-04-mouse-scroll-smoke.md` row 1 (vim) on a physical Android device against a Linux SSH host |
 | tmux scroll-mode entry / pane history navigation | MOUSE-07-adjacent, success criterion 4 | tmux state machine not observable from unit tests; requires real tmux session with `set -g mouse on` | Follow `phase-04-mouse-scroll-smoke.md` row 2 (tmux + less inside tmux) |
 | nano `-m` scroll paging | MOUSE-02, MOUSE-05 | nano has its own mouse protocol handling; verifies wheel bytes are accepted | Follow `phase-04-mouse-scroll-smoke.md` row 3 (nano) |
@@ -88,12 +88,12 @@ Files the planner should commit as stubs before Wave 1 so Wave 1 has somewhere t
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references (5 stub files + smoke matrix)
-- [ ] No watch-mode flags (Gradle unit-test invocations are one-shot)
-- [ ] Feedback latency < 90s (unit subset) / 5min (full suite)
-- [ ] `nyquist_compliant: true` set in frontmatter after planner assigns every task a verification method
-- [ ] Manual smoke matrix signed off for MOUSE-02/05/06 rows before `/gsd-verify-work`
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies (manual-smoke is an accepted alternative per updated row 04-03-02)
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references (5 stub files + smoke matrix after Blocker 3 removes the Compose UI test)
+- [x] No watch-mode flags (Gradle unit-test invocations are one-shot)
+- [x] Feedback latency < 90s (unit subset) / 5min (full suite)
+- [x] `nyquist_compliant: true` set in frontmatter
+- [ ] Manual smoke matrix signed off for MOUSE-02/05/06 rows before `/gsd-verify-work` (still pending — execution-time gate)
 
-**Approval:** pending
+**Approval:** planning-complete 2026-04-21 — execution-time sign-off pending manual smoke matrix
