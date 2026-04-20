@@ -47,6 +47,7 @@ import org.connectbot.data.entity.Host
 import org.connectbot.data.entity.KeyStorageType
 import org.connectbot.data.entity.PortForward
 import org.connectbot.data.entity.Pubkey
+import org.connectbot.service.ServiceError
 import org.connectbot.service.TerminalBridge
 import org.connectbot.service.TerminalManager
 import org.connectbot.service.requestBiometricAuth
@@ -902,16 +903,28 @@ class SSH :
             Timber.e(e, "Problem in SSH connection thread during authentication")
 
             // Display the reason in the text.
+            var rootMessage: String? = null
             var t: Throwable? = e
             while (t != null) {
                 val message = t.message
                 if (message != null) {
                     bridge?.outputLine(message)
+                    if (rootMessage == null) rootMessage = message
                     if (t is NoRouteToHostException) {
                         bridge?.outputLine(manager?.res?.getString(R.string.terminal_no_route))
                     }
                 }
                 t = t.cause
+            }
+
+            host?.let { h ->
+                manager?.reportError(
+                    ServiceError.ConnectionFailed(
+                        hostNickname = h.nickname,
+                        hostname = h.hostname,
+                        reason = rootMessage ?: "Connection failed"
+                    )
+                )
             }
 
             close()

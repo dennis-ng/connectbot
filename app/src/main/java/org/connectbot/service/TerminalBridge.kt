@@ -623,11 +623,13 @@ class TerminalBridge {
      */
     fun dispatchDisconnect(immediate: Boolean) {
         // We don't need to do this multiple times.
+        val wasConnecting: Boolean
         synchronized(this) {
             if (disconnected && !immediate) {
                 return
             }
 
+            wasConnecting = connecting
             disconnected = true
             connecting = false
         }
@@ -645,7 +647,11 @@ class TerminalBridge {
             }
         }
 
-        if (immediate || (host.quickDisconnect && !host.stayConnected)) {
+        // quickDisconnect is for "hang up fast after a live session" — if the
+        // connection never got past auth (wasConnecting == true), keep the bridge
+        // around so the error lines the transport wrote via outputLine remain
+        // visible in the terminal with the reconnect overlay.
+        if (immediate || (host.quickDisconnect && !host.stayConnected && !wasConnecting)) {
             awaitingClose = true
             triggerDisconnectListener()
         } else {
