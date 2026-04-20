@@ -561,6 +561,37 @@ class TerminalBridge {
     }
 
     /**
+     * Send a mouse wheel event at the given 1-based [row]/[col] to the remote
+     * application, using the encoding currently enabled via DECSET. No-op unless
+     * BOTH mouse reporting is enabled AND the remote is on the alternate screen
+     * buffer — main-screen wheel forwarding would break MOUSE-06 (termlib
+     * handles scrollback scroll natively on the main screen).
+     *
+     * Wheel events are press-only (xterm convention — no release counterpart).
+     *
+     * Gate evaluation is at call time: `_mouseReportingState.value` and
+     * `_alternateScreenActive.value` are both re-read inside this method so a
+     * mid-drag DECSET/DECRESET flip is honored immediately (T-04-03).
+     */
+    fun sendMouseWheel(direction: WheelDirection, row: Int, col: Int) {
+        val state = _mouseReportingState.value
+        val altScreen = _alternateScreenActive.value
+        Timber.d(
+            LOG_FORMAT_SEND_MOUSE_WHEEL,
+            direction, row, col, state::class.simpleName, altScreen
+        )
+        if (!altScreen) return
+        val button = when (direction) {
+            WheelDirection.UP -> MouseButton.WHEEL_UP
+            WheelDirection.DOWN -> MouseButton.WHEEL_DOWN
+        }
+        val bytes = encodeWheelEvent(button, row, col, state) ?: return
+        transportOperations.trySend(
+            TransportOperation.WriteData(bytes)
+        )
+    }
+
+    /**
      * Request the parent ConsoleScreen to open the floating text input dialog.
      * Called from hardware camera button or other triggers.
      */
@@ -1109,6 +1140,15 @@ class TerminalBridge {
 
     companion object {
         const val TAG = "CB.TerminalBridge"
+
+        /**
+         * Log format string for [sendMouseWheel]. Stable contract — the
+         * Phase 4 manual smoke matrix greps for this exact field order:
+         * `dir=<enum> row=<int> col=<int> state=<class.simpleName> altScreen=<bool>`.
+         * Changing field order or names will break observability.
+         */
+        const val LOG_FORMAT_SEND_MOUSE_WHEEL =
+            "sendMouseWheel dir=%s row=%d col=%d state=%s altScreen=%s"
 
         private const val DEFAULT_FONT_SIZE_SP = 10
         private const val FONT_SIZE_STEP = 2
