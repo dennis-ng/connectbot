@@ -32,13 +32,13 @@ Touch interactions on the terminal screen translate into the mouse events that r
 - Right-click / long-press mouse events — not needed for current use case
 - Mouse drag / motion tracking — adds complexity, not requested
 - Physical mouse support — different input path, separate concern
-- Modifying the external `termlib` library — changes stay in ConnectBot app layer
+- Forking or locally patching the external `termlib` library — prefer upstream patches + version pinning. Bumping the `termlib` version to pick up upstream fixes is allowed (and expected; Phase 4 bumped 0.0.29 → 0.0.34 to inherit the gesture-classifier fix in `c317301810`).
 - Mouse event toggle in settings — always-on behavior requested
 
 ## Context
 
 - ConnectBot is a mature Android SSH client with a Kotlin/Compose rewrite in progress
-- The terminal emulator is the external library `org.connectbot:termlib` (currently v0.0.29)
+- The terminal emulator is the external library `org.connectbot:termlib` (currently v0.0.34 — bumped from 0.0.29 in Phase 4 for the gesture-classifier fix)
 - Touch handling flows through `TerminalKeyListener` in the service layer
 - GitHub issue connectbot/connectbot#757 describes the feature request with references to old fork patches:
   - kaklika/connectbot#359 — patches for mouse event forwarding
@@ -52,7 +52,7 @@ Touch interactions on the terminal screen translate into the mouse events that r
 
 - **Android**: minSdk 24, targetSdk 35, compileSdk 36
 - **Font asset size**: Meslo LG S Nerd Font TTF files will increase APK size (~1-2MB)
-- **termlib dependency**: Mouse escape sequences must be written to the terminal stream without modifying the external termlib library
+- **termlib dependency**: Implementations prefer writing escape sequences to the transport stream + observing events alongside termlib over forking/patching termlib locally. Upstream patches + version bumps are acceptable; local forks are the last resort. Phase 4 proved this works: our sibling `pointerInput` observes drags to emit wheel bytes while termlib classifies the same gesture natively on `PointerEventPass.Main`.
 - **Coordinate mapping**: Tap position must be translated from screen pixels to terminal row/column for accurate click targeting
 
 ## Key Decisions
@@ -62,7 +62,7 @@ Touch interactions on the terminal screen translate into the mouse events that r
 | Always-on mouse events (no toggle) | Simplicity; remote apps only respond when they've enabled mouse reporting via DECSET | — Pending |
 | Meslo LG S variant | User preference for small/narrow width; matches p10k recommendation | — Pending |
 | Bundle font as default + selectable | Best UX for p10k users while preserving choice for others | — Pending |
-| App-layer only (no termlib changes) | Keeps changes scoped; write escape sequences directly to transport stream | — Pending |
+| App-layer + termlib version pinning; no local fork | Phase 1-3 stayed entirely app-layer. Phase 4 found a genuine upstream bug (termlib gesture classifier used per-frame slop check) and bumped `termlib` 0.0.29 → 0.0.34 to pick up the upstream fix. Local forking/patching remains out of scope. | Applied (Phase 4) |
 
 ## Evolution
 

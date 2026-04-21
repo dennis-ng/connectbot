@@ -769,6 +769,7 @@ fun sendMouseWheel(direction: WheelDirection, row: Int, col: Int) {
    - What's unclear: If scroll loop also uses Initial pass, both tap and scroll consume the down event. Does this double-consume cause any observable issue? Probably not (`consume()` is idempotent per Compose docs), but smoke-test needs to verify.
    - Recommendation: Use Initial pass for symmetry with Phase 3. Add a smoke-test assertion that consuming twice does not cause a ClassCastException or similar.
    - **RESOLVED:** Plan 04-03 Task 2 uses `PointerEventPass.Initial` when both gates pass (mirrors Phase 3 tap loop pattern; on-device smoke matrix Row 1 verifies MOUSE-06 is not regressed).
+   - **REVISED POST-IMPLEMENTATION (2026-04-21):** Use Initial pass for observation but do NOT consume. Consuming on Initial makes `isConsumed = true`, which causes termlib's `awaitPositionChangeOrCancellation` to return `null`, breaking its gesture classifier and reintroducing the selection magnifier on every drag. See 04-CONTEXT.md D-04 and D-13 revisions.
 
 2. **Should `encodeWheelEvent` accept a `WheelDirection` parameter (UI-friendly) or a `MouseButton` parameter (internal)?**
    - What we know: CONTEXT.md D-07 says `encodeWheelEvent(direction: MouseButton, row, col, state)` takes `MouseButton` with a runtime `require(direction in {WHEEL_UP, WHEEL_DOWN})`. D-10 says `sendMouseWheel(direction: WheelDirection, ...)` takes `WheelDirection`.
@@ -793,6 +794,7 @@ fun sendMouseWheel(direction: WheelDirection, row: Int, col: Int) {
    - What's unclear: Whether adding a SECOND sibling `pointerInput` alters the pointer-dispatch graph in any way that breaks termlib's inner handler.
    - Recommendation: On-device smoke test. Row MUST be "main-screen bash, vertical swipe, observe scrollback". This is Pitfall 1 in one sentence.
    - **RESOLVED pending on-device confirmation:** Plan 04-04 Row 1 is the decisive smoke test; Plan 04-03 Task 2's early-return when gates fail leaves termlib's gesture loop unchallenged (no consume, no installed pointerInput path taken).
+   - **REVISED POST-IMPLEMENTATION (2026-04-21):** On-device validation uncovered an upstream termlib 0.0.29 bug where the gesture classifier used a per-frame slop check (`dragAmount.getDistanceSquared() > touchSlopSquared`) that failed for slow drags — each frame's delta was under slop but cumulative motion wasn't, so termlib's `longPressJob` always won the 500ms race and fired the selection magnifier. Upstream fixed this in `c317301810` (shipped in 0.0.32) by switching to a `panAccumulator` cumulative-distance check. Fix landed here by bumping `termlib 0.0.29 → 0.0.34` in `gradle/libs.versions.toml`. See 04-CONTEXT.md D-14 for the version pin.
 
 ## Environment Availability
 
