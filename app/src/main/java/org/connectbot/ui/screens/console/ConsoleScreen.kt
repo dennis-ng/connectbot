@@ -568,10 +568,22 @@ fun ConsoleScreen(
                                     }
                                 }
                                 .pointerInput(bridge, mouseReportingState, alternateScreenActive, fontSize) {
-                                    // Sibling pointerInput captures vertical drag for mouse wheel forwarding
-                                    // (Phase 4 D-04). Only installs the gesture loop body when BOTH mouse
-                                    // reporting is Enabled AND the remote is on the alternate screen; otherwise
-                                    // the drag falls through to termlib's internal Scroll GestureType (MOUSE-06).
+                                    // Observe vertical drags on the alternate screen while mouse
+                                    // reporting is enabled, and forward them to the remote as xterm
+                                    // wheel events (WHEEL_UP / WHEEL_DOWN) quantized by cell height
+                                    // (D-06 + D-12). Otherwise fall through to termlib, which owns
+                                    // selection, long-press, pinch-zoom and main-screen scrollback.
+                                    //
+                                    // We deliberately DO NOT consume any pointer events — termlib
+                                    // 0.0.32+ accumulates `positionChange()` deltas in its own
+                                    // classifier to transition to GestureType.Scroll (which cancels
+                                    // its long-press timer + clears its selection) once cumulative
+                                    // pan crosses touchSlop. Consuming here would make termlib's
+                                    // `awaitPositionChangeOrCancellation` return null, its
+                                    // accumulator would never fire, and the selection magnifier
+                                    // would show on every drag. On alt-screen termlib's scrollback
+                                    // Animatable is clamped to maxScroll=0, so its internal scroll
+                                    // is a visual no-op and does not conflict with our forwarding.
                                     val state = mouseReportingState
                                     if (state !is MouseReportingState.Enabled || !alternateScreenActive) {
                                         return@pointerInput
@@ -582,7 +594,8 @@ fun ConsoleScreen(
                                         density
                                     )
                                     val cellHeightPx = metrics.cellHeightPx
-                                    // Pitfall 4 guard: font not yet loaded → 0f → infinite-loop protection.
+                                    // Guard: font not yet loaded → cellHeightPx=0 → divide-by-zero
+                                    // protection for the emit-tick accumulator loop below.
                                     if (cellHeightPx <= 0f) return@pointerInput
                                     val dims = bridge.terminalEmulator.dimensions
                                     val slop = viewConfiguration.touchSlop
@@ -591,7 +604,6 @@ fun ConsoleScreen(
                                             requireUnconsumed = false,
                                             pass = PointerEventPass.Initial
                                         )
-                                        down.consume()
                                         var accumulatedDy = 0f
                                         var totalDx = 0f
                                         var totalDy = 0f
@@ -603,7 +615,7 @@ fun ConsoleScreen(
                                             val delta = change.positionChange()
                                             totalDx += delta.x
                                             totalDy += delta.y
-                                            // Orientation lock (Pitfall 7) — horizontal drift must not emit wheels.
+                                            // Orientation lock — horizontal drift must not emit wheels.
                                             if (orientationLocked == null) {
                                                 if (kotlin.math.abs(totalDx) > slop ||
                                                     kotlin.math.abs(totalDy) > slop
@@ -616,10 +628,7 @@ fun ConsoleScreen(
                                                         }
                                                 }
                                             }
-                                            if (orientationLocked != Orientation.Vertical) {
-                                                change.consume()
-                                                continue
-                                            }
+                                            if (orientationLocked != Orientation.Vertical) continue
                                             accumulatedDy += delta.y
                                             // Swipe down (dy > 0) → content moves up (earlier lines revealed) → WHEEL_UP (D-12).
                                             while (accumulatedDy >= cellHeightPx) {
@@ -645,7 +654,6 @@ fun ConsoleScreen(
                                                 bridge.sendMouseWheel(WheelDirection.DOWN, row, col)
                                                 accumulatedDy += cellHeightPx
                                             }
-                                            change.consume()
                                         }
                                     }
                                 }
