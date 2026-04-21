@@ -1124,6 +1124,7 @@ class TerminalBridge {
      * code should only read `mouseReportingState`, never write to it.
      */
     internal fun updateMouseReportingState(state: MouseReportingState) {
+        Timber.d("updateMouseReportingState: %s", state)
         _mouseReportingState.value = state
     }
 
@@ -1135,6 +1136,7 @@ class TerminalBridge {
      * code should only read `alternateScreenActive`, never write to it.
      */
     internal fun updateAlternateScreenActive(active: Boolean) {
+        Timber.d("updateAlternateScreenActive: %s", active)
         _alternateScreenActive.value = active
     }
 
